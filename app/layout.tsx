@@ -3,7 +3,6 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "WordMatrix — 3D Knowledge Graph",
-  title: "WordMatrix — 3D Knowledge Graph",
   description: "A glowing 3D force-directed graph of words, themes, and secrets.",
 };
 

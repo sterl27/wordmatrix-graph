@@ -42,9 +42,16 @@ function buildInitial(): SimNode[] {
   return out;
 }
 
-function Graph() {
+function Scene({
+  focused,
+  onClick,
+  onMiss,
+}: {
+  focused: string | null;
+  onClick: (e: { stopPropagation: () => void; object?: { userData?: { id?: string } } }) => void;
+  onMiss: () => void;
+}) {
   const sim = useRef<SimNode[]>(buildInitial());
-  const [focused, setFocused] = useState<string | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const linkGeo = useRef<THREE.BufferGeometry>(new THREE.BufferGeometry());
   const nodeGeo = useRef<THREE.BufferGeometry>(new THREE.BufferGeometry());
@@ -124,23 +131,14 @@ function Graph() {
     nodeGeo.current.setAttribute("size", new THREE.Float32BufferAttribute(ns, 1));
   });
 
-  const onClick = useCallback((e: any) => {
-    e.stopPropagation();
-    const id = e.object?.userData?.id as string | undefined;
-    if (id) setFocused((f) => (f === id ? null : id));
-  }, []);
-
-  const selected = focused ? rawNodes.find((n) => n.id === focused) : null;
-
   return (
     <>
-      <Canvas camera={{ position: [0, 6, 34], fov: 55 }} dpr={[1, 2]}>
-        <color attach="background" args={["#05060a"]} />
+      <color attach="background" args={["#05060a"]} />
         <fog attach="fog" args={["#05060a", 40, 90]} />
         <ambientLight intensity={0.4} />
         <Stars radius={120} depth={60} count={1400} factor={3} saturation={0} fade speed={0.4} />
 
-        <group ref={groupRef} onClick={onClick} onPointerMissed={() => setFocused(null)}>
+        <group ref={groupRef} onClick={onClick} onPointerMissed={onMiss}>
           <lineSegments geometry={linkGeo.current} raycast={() => null}>
             <lineBasicMaterial color="#2a3350" transparent opacity={0.5} />
           </lineSegments>
@@ -182,6 +180,25 @@ function Graph() {
         </group>
 
         <OrbitControls enableDamping dampingFactor={0.08} minDistance={12} maxDistance={70} autoRotate autoRotateSpeed={0.5} />
+    </>
+  );
+}
+
+function Graph() {
+  const [focused, setFocused] = useState<string | null>(null);
+
+  const onClick = useCallback((e: { stopPropagation: () => void; object?: { userData?: { id?: string } } }) => {
+    e.stopPropagation();
+    const id = e.object?.userData?.id;
+    if (id) setFocused((f) => (f === id ? null : id));
+  }, []);
+
+  const selected = focused ? rawNodes.find((n) => n.id === focused) : null;
+
+  return (
+    <>
+      <Canvas camera={{ position: [0, 6, 34], fov: 55 }} dpr={[1, 2]}>
+        <Scene focused={focused} onClick={onClick} onMiss={() => setFocused(null)} />
       </Canvas>
 
       <div className="panel">
